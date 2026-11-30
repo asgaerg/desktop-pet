@@ -17,7 +17,6 @@ const CHANNEL = {
   save: 'settings:save',
   showPet: 'settings:show-pet',
   quit: 'settings:quit',
-  quitAll: 'settings:quit-all',
   changed: 'settings:changed',
   peekOffset: 'settings:peek-offset',
   setPeekOffset: 'settings:set-peek-offset',
@@ -534,9 +533,6 @@ const api = {
    * 存在的理由：宠物不做单实例锁，反复双击会堆出多个实例（实测 11 个）。
    * 一个个关对用户毫无意义，而这两者的区别在界面上必须写清楚。
    */
-  quitAll(): void {
-    ipcRenderer.send(CHANNEL.quitAll);
-  },
 
   /** 主进程主动推送的状态变化（例如 sidecar 回报了新的生效值） */
   onChanged(listener: (payload: unknown) => void): () => void {

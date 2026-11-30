@@ -1935,7 +1935,6 @@ async function main(): Promise<void> {
     onOpenSettings: () => void openSettings(),
     onSetPetScale: (scale: number) => setPetScale(scale),
     onQuit: () => void quit(),
-    onQuitAll: () => void quitAll(),
   });
   // 托盘是用户**唯一**能关掉宠物的入口（窗口是 skipTaskbar，任务栏里没有按钮）。
   // 所以它建不出来是严重问题，不能静默：必须落盘 + 记日志 + 在界面上提醒。
@@ -4371,7 +4370,6 @@ async function openPetMenu(): Promise<void> {
     memory: () => openMemoryManager(),
     snapshotChat: () => void snapshotChat(),
     quit: () => void quit(),
-    quitAll: () => void quitAll(),
   };
   /*
    * ⚠️ 存一份给 IPC 用 —— 点击是**之后**从渲染层回来的，
@@ -8121,7 +8119,6 @@ ipcMain.handle('settings:memory-action', async (_event, payload: unknown) => {
   });
 
   ipcMain.on('settings:quit', () => void quit());
-  ipcMain.on('settings:quit-all', () => void quitAll());
 }
 
 /** 当前可用的密钥（环境变量优先，与 Python 侧一致） */
@@ -8888,14 +8885,20 @@ async function quit(): Promise<void> {
  *
  * 而"一次只关一个"对用户毫无意义：他看得见的是十几个窗口，得关十几次。
  */
-async function quitAll(): Promise<void> {
-  log('请求退出全部实例…');
-  quitCoordinator.broadcast();
-  // 给自己一点时间让其他实例看到请求，然后自己也退出。
-  // 广播是"尽力而为"：即使某个实例没收到，用户再点一次即可。
-  await new Promise((resolve) => setTimeout(resolve, 400));
-  await quit();
-}
+/*
+ * 2026-11-30：`quitAll()` **已删除**。
+ *
+ * 用户要求：「现在只允许有一个宠物存在屏幕了，所以退出全部实例应该
+ * 可以删除了，保留退出按键」。
+ *
+ * 理由站得住：单实例锁现在是自己实现的（锁文件 + PID 存活检查，
+ * 见 singleInstance.ts），多开已经被真正挡住 —— 再留一个"全部退出"
+ * 反而是误导（暗示可能同时有好几个）。
+ *
+ * `quitCoordinator` 本身**保留**：它还负责"退出请求文件的收尾"
+ * （clear/stop）和跨实例的兜底广播 —— 万一某个旧版本实例还在跑，
+ * 它仍能被通知到。只是界面上不再提供这个按钮。
+ */
 
 /**
  * 收到**其他实例**的"全关"请求时，自己退出。

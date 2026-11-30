@@ -917,7 +917,6 @@ export function buildPetMenuTemplate(state: PetMenuState): PetMenuItem[] {
 
     { label: '设置…', action: 'settings', icon: 'sun' },
     { label: '退出', action: 'quit', icon: 'power' },
-    { label: '退出全部实例', action: 'quit-all', icon: 'copy' },
   ];
 }
 

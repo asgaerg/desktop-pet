@@ -3674,9 +3674,23 @@ class Gateway:
         只改这三个字段。
         """
         try:
-            fresh = type(self.voice.voice_config)._voice_config_from(self.config)
+            # 🔴 2026-11-30 修：原来取的是 **VoiceConfig** 的类
+            #
+            #     type(self.voice.voice_config)._voice_config_from(...)
+            #     ^^^^ self.voice.voice_config 是 VoiceConfig 实例，
+            #          它的 type 是 VoiceConfig —— 而 `_voice_config_from`
+            #          是 **VoiceSession** 的静态方法，根本不在 VoiceConfig 上。
+            #
+            # 后果：**每次刷新都抛 AttributeError**，被下面的 except 吞成
+            # debug 日志。表现就是「推送说话模式 / 唤醒词改了不生效，
+            # 重启才生效」—— 又一个不报错的静默失效。
+            #
+            # 实测（2026-11-30 启动日志）：
+            #     AttributeError: type object 'VoiceConfig' has no attribute
+            #     '_voice_config_from'
+            fresh = type(self.voice)._voice_config_from(self.config)
         except Exception:  # noqa: BLE001 —— 配置读不到不该让语音瘫痪
-            log.debug("语音配置刷新失败（已忽略）", exc_info=True)
+            log.warning("语音配置刷新失败（已忽略）", exc_info=True)
             return
         vc = self.voice.voice_config
         before = getattr(vc, "trigger_mode", "key")

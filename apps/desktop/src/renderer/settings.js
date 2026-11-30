@@ -206,7 +206,6 @@ const ui = {
   settingsPath: el('settings-path'),
   showPet: el('show-pet'),
   quit: el('quit'),
-  quitAll: el('quit-all'),
 };
 
 const api = window.petSettings;
@@ -1444,10 +1443,6 @@ ui.showPet.addEventListener('click', () => api.showPet());
 
 ui.quit.addEventListener('click', () => {
   if (confirm('退出当前这个宠物实例？')) api.quit();
-});
-
-ui.quitAll.addEventListener('click', () => {
-  if (confirm('退出所有正在运行的宠物实例？')) api.quitAll();
 });
 
 // 切换接口类型时给几个常见地址，省得用户去查

@@ -180,7 +180,6 @@ export interface PetMenuHandlers {
   /** 打开记忆管理窗口（独立窗口，与设置并列的入口） */
   memory: () => void;
   quit: () => void;
-  quitAll: () => void;
 }
 
 /**

@@ -83,7 +83,6 @@ export interface TrayCallbacks {
    * 宠物不做单实例锁，反复双击会堆出多个实例（实测同时跑过 11 个）。
    * 而一个个关对用户毫无意义 —— 他看得见一堆窗口，要关十几次。
    */
-  onQuitAll: () => void;
 }
 
 export class PetTray {
@@ -179,7 +178,6 @@ export class PetTray {
       },
       settings: () => this.callbacks.onOpenSettings(),
       quit: () => this.callbacks.onQuit(),
-      'quit-all': () => this.callbacks.onQuitAll(),
     };
 
     const attach = (items: TrayMenuItem[]): Electron.MenuItemConstructorOptions[] =>

@@ -846,7 +846,14 @@ export class BubbleWindow {
    */
   scheduleHide(lingerMs: number): void {
     if (this.hideTimer) clearTimeout(this.hideTimer);
-    const ms = Math.max(1000, Math.round(lingerMs));
+    const ms = Math.round(lingerMs);
+    // 🔴 0 = 永不自动消失（2026-11-30 用户要求「最高无限存在」）。
+    //    不设置计时器即可 —— 气泡会一直停在屏幕上，直到下一条内容把它替换掉。
+    if (ms <= 0) {
+      this.hideTimer = null;
+      this.onDiagnostic?.('[气泡] 存在时间=无限，不设计时器');
+      return;
+    }
     this.onDiagnostic?.(`[气泡] 起隐藏计时 ${ms}ms（旧计时器${this.hideTimer ? '有' : '无'}）`);
     this.hideTimer = setTimeout(() => {
       this.hideTimer = null;

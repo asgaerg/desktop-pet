@@ -130,20 +130,9 @@
           <div class="setting">
             <div class="setting-text">
               <span class="setting-title">退出程序</span>
-              <span class="setting-desc">只结束<strong>当前这一个</strong>实例。</span>
+              <span class="setting-desc">结束宠物并退出程序。</span>
             </div>
             <button id="quit" class="btn danger">退出</button>
-          </div>
-
-          <div class="setting">
-            <div class="setting-text">
-              <span class="setting-title">退出全部实例</span>
-              <span class="setting-desc">
-                反复双击桌面快捷方式会堆出多个实例（它们叠在一起，看起来像各种怪问题）。
-                这个按钮通知<strong>所有</strong>正在运行的宠物一起退出。
-              </span>
-            </div>
-            <button id="quit-all" class="btn danger">全部退出</button>
           </div>
 
           <!--
@@ -359,11 +348,16 @@
                 <span class="setting-title">文字弹窗存在时间</span>
                 <span class="setting-desc">
                   宠物上方的回应气泡显示多久后自动消失，<strong>默认 10 秒</strong>。
+                  <br />
+                  范围 <strong>10 秒 ~ 无限</strong>；
+                  填 <strong>0</strong> = <strong>永不自动消失</strong>
+                  （直到下一条内容把它替换掉）。
+                  <br />
                   改完<strong>立刻生效</strong>，重启也会记住。
                 </span>
               </div>
               <div class="setting-control">
-                <input id="bubble-linger" class="narrow-num" type="number" min="1" max="600" step="1" />
+                <input id="bubble-linger" class="narrow-num" type="number" min="0" max="86400" step="1" />
                 <span class="suffix">秒</span>
               </div>
             </div>

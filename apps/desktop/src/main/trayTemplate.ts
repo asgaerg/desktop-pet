@@ -51,8 +51,7 @@ export type TrayActionId =
   | 'toggle-visible'
   | 'pet-size'
   | 'settings'
-  | 'quit'
-  | 'quit-all';
+  | 'quit';
 
 /** 一项菜单。`separator` 那种没有 `id`。 */
 export interface TrayMenuItem {
@@ -116,7 +115,6 @@ export function buildTrayMenuTemplate(state: TrayMenuState): TrayMenuItem[] {
     { type: 'separator' },
     { id: 'settings', label: '设置…', type: 'normal' },
     { id: 'quit', label: '退出', type: 'normal' },
-    { id: 'quit-all', label: '退出全部实例', type: 'normal' },
   ];
 }
 

@@ -267,8 +267,25 @@ export interface PetSettings {
  * 下限 1 秒（再短用户来不及读，看起来像闪一下）；上限 120 秒
  * （再长就等于常驻，那不是"弹窗"的意思了）。
  */
-export const BUBBLE_LINGER_MIN_MS = 1000;
-export const BUBBLE_LINGER_MAX_MS = 120_000;
+/*
+ * 气泡存在时间的范围（2026-11-30 用户要求）
+ *
+ * 用户原话：「气泡存在的时间也设置为最高无限存在，最低10秒」。
+ *
+ * 所以：
+ *   · 下限 10 秒 —— 再短看不清（原来 1 秒几乎是一闪而过）
+ *   · 上限**没有** —— 用 `0` 这个哨兵值表示"永不自动消失"
+ *
+ * ⚠️ 为什么用 0 而不是 `Infinity`：
+ *   设置要落盘成 JSON，`JSON.stringify(Infinity)` 是 `null` ——
+ *   重启后就变成"读不到"，静默退回默认值。0 是合法 JSON 数字，
+ *   而且语义上"0 秒存在时间"本来也不成立，拿来当哨兵不会歧义。
+ */
+export const BUBBLE_LINGER_MIN_MS = 10_000;
+/** 上限只做防呆（24 小时），实际 0 表示无限 */
+export const BUBBLE_LINGER_MAX_MS = 24 * 3600 * 1000;
+/** 哨兵：永不自动隐藏 */
+export const BUBBLE_LINGER_INFINITE_MS = 0;
 /*
  * 默认值定义在 `petLayout`（`petWindow` 也要用，避免循环依赖）—— 这里转出去，
  * 保持"设置相关常量都从 settingsStore 拿"的既有习惯。
@@ -381,6 +398,9 @@ export function clampBubbleParaGap(value: unknown): number {
 export function clampBubbleLinger(value: unknown): number {
   const n = Number(value);
   if (!Number.isFinite(n)) return BUBBLE_LINGER_DEFAULT_MS;
+  // 0（或负数）= 永不消失：原样保留哨兵值，不进范围夹取
+  if (n <= 0) return BUBBLE_LINGER_INFINITE_MS;
+  // 1ms ~ 9999ms 一律抬到下限 10 秒 —— 用户要求"最低 10 秒"
   return Math.round(Math.max(BUBBLE_LINGER_MIN_MS, Math.min(BUBBLE_LINGER_MAX_MS, n)));
 }
 

@@ -2500,7 +2500,10 @@ console.log('\n10. petMenu：右键菜单的结构与功能标注');
 
 
 
-  // ---- 文字弹窗存在时间（用户要求：默认 60 秒） ----
+  // ---- 文字弹窗存在时间 ----
+  //
+  // 2026-11-30 用户要求：「气泡存在的时间也设置为最高无限存在，最低 10 秒」。
+  // 所以断言改成：下限 10 秒、上限只做防呆（0 = 永不消失的哨兵）。
   {
     check(
       '默认 60 秒',
@@ -2509,14 +2512,19 @@ console.log('\n10. petMenu：右键菜单的结构与功能标注');
     );
     check('默认值常量是 60 秒', BUBBLE_LINGER_DEFAULT_MS === 60_000);
     check('10 秒原样通过', clampBubbleLinger(10_000) === 10_000);
-    // 下限 1 秒：再短用户来不及读，看起来像闪一下
-    check('低于下限钳到 1 秒', clampBubbleLinger(0) === 1000 && clampBubbleLinger(-5) === 1000);
-    check('下限常量是 1 秒', BUBBLE_LINGER_MIN_MS === 1000);
-    // 上限 120 秒：再长就等于常驻，不是"弹窗"了
-    check('高于上限钳到 120 秒', clampBubbleLinger(999_999) === 120_000);
-    check('上限常量是 120 秒', BUBBLE_LINGER_MAX_MS === 120_000);
+    // 下限 10 秒：再短来不及读
+    check('9 秒抬到下限 10 秒', clampBubbleLinger(9_000) === 10_000);
+    check('1 秒抬到下限 10 秒', clampBubbleLinger(1_000) === 10_000);
+    check('下限常量是 10 秒', BUBBLE_LINGER_MIN_MS === 10_000);
+    // 0 = 永不自动消失（哨兵值，不进范围夹取）
+    check('0 表示无限', clampBubbleLinger(0) === 0);
+    check('负数也当无限', clampBubbleLinger(-5) === 0);
+    // 上限只是防呆（24 小时），不再是 120 秒
+    check('超上限钳到 24 小时', clampBubbleLinger(999_999_999) === 86_400_000);
+    check('上限常量是 24 小时', BUBBLE_LINGER_MAX_MS === 86_400_000);
+    check('20 分钟原样通过（不再被钳到 2 分钟）', clampBubbleLinger(1_200_000) === 1_200_000);
     check('非数字回落到 60 秒', clampBubbleLinger('abc') === 60_000);
-    check('小数取整', clampBubbleLinger(5500.7) === 5501, `实际 ${clampBubbleLinger(5500.7)}`);
+    check('小数取整', clampBubbleLinger(12_500.7) === 12_501, `实际 ${clampBubbleLinger(12500.7)}`);
   }
 
   // ---- 每个 action 都能在主进程的 handlers 里找到 ----
@@ -6421,12 +6429,15 @@ const { buildTrayMenuTemplate } = requireCjs(target('trayTemplate'));
 {
   const item = (state) => buildTrayMenuTemplate(state);
 
-  // ── 结构：5 个可点项 + 2 条分隔线，顺序固定 ──
+  // ── 结构：4 个可点项 + 2 条分隔线，顺序固定 ──
+  //
+  // 2026-11-30 用户要求：「现在只允许有一个宠物存在屏幕了，所以退出全部
+  // 实例应该可以删除了，保留退出按键」-> 5 项变 4 项。
   const shape = item({ visible: true, petScale: 1 })
     .map((i) => (i.type === 'separator' ? '-' : i.id));
-  const want = ['toggle-visible', '-', 'pet-size', '-', 'settings', 'quit', 'quit-all'];
+  const want = ['toggle-visible', '-', 'pet-size', '-', 'settings', 'quit'];
   check(
-    '结构正好是 5 项 + 2 条分隔线，顺序固定',
+    '结构正好是 4 项 + 2 条分隔线，顺序固定',
     JSON.stringify(shape) === JSON.stringify(want),
     `实际 ${JSON.stringify(shape)}`,
   );
@@ -6436,10 +6447,18 @@ const { buildTrayMenuTemplate } = requireCjs(target('trayTemplate'));
     .map((i) => i.id)
     .filter(Boolean);
   check(
-    '可点项正好是那 5 个（多一个少一个都算错）',
+    '可点项正好是那 4 个（多一个少一个都算错）',
     JSON.stringify(actions) ===
-      JSON.stringify(['toggle-visible', 'pet-size', 'settings', 'quit', 'quit-all']),
+      JSON.stringify(['toggle-visible', 'pet-size', 'settings', 'quit']),
     `实际 ${JSON.stringify(actions)}`,
+  );
+
+  // ── 反向：删掉的 quit-all 不能回来 ──
+  check(
+    '「退出全部实例」已经彻底移除',
+    !JSON.stringify(item({ visible: true, petScale: 1 })).includes('全部退出') &&
+      !actions.includes('quit-all'),
+    'quit-all 又出现了（单实例锁已经禁止多开，这个入口只让人困惑）',
   );
 
   /*
