@@ -2,8 +2,9 @@
  {
   "bookSourceName": "UU看书",
   "bookSourceGroup": "手动",
+  "bookSourceType": 0,
   "bookSourceUrl": "https://www.uukan.org",
-  "bookSourceComment": "UU看书 https://www.uukan.org ｜ 搜索接口是 /search/{关键词}.html（不是 /search?searchkey=，那种返回 401）｜ 目录与详情页分离：详情页只有最新 3 章，「查看全部章节」指向 /chapter/{bookId}.html —— 用 **ruleBookInfo.tocUrl** 取（这是 Legado 标准位置；选 dd:last-child a@href，（最后那个 dd 就是「查看全部章节」））｜ 正文首段有 .la 垃圾前缀，已用正则剥掉 ｜ 2026-12-02 接入并实测：搜索命中、目录 500 章、正文 2100+ 字正常",
+  "bookSourceComment": "UU看书 https://www.uukan.org ｜ 搜索接口是 /search/{关键词}.html（不是 /search?searchkey=，那种返回 401）｜ 目录与详情页分离：详情页只有最新 3 章，「查看全部章节」指向 /chapter/{bookId}.html —— 用 ruleBookInfo.tocUrl 取（dd:last-child a@href）｜ 正文用 @html 剥标签（不用 @textNodes：正文全在 <p> 里，部分 App 的 @textNodes 只取直接子文本会得空 → 获取正文失败）｜ 首段 .la 垃圾前缀同一条正则剥掉 ｜ 2026-12-02",
   "enabled": true,
   "searchUrl": "/search/{{key}}.html",
   "ruleSearch": {
@@ -29,9 +30,8 @@
    "chapterUrl": "a@href"
   },
   "ruleContent": {
-   "content": "#content@textNodes##^\\s*\\.la"
-  },
-  "bookSourceType": 0
+   "content": "#content@html##<[^>]*>|\\.la##\\n"
+  }
  },
  {
   "bookSourceName": "📂连尚读书",
