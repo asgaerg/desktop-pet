@@ -1,39 +1,5 @@
 [
  {
-  "bookSourceName": "UU看书",
-  "bookSourceGroup": "手动",
-  "bookSourceType": 0,
-  "bookSourceUrl": "https://www.uukan.org",
-  "bookSourceComment": "UU看书 https://www.uukan.org ｜ 搜索接口是 /search/{关键词}.html（不是 /search?searchkey=，那种返回 401）｜ 目录与详情页分离：详情页只有最新 3 章，「查看全部章节」指向 /chapter/{bookId}.html —— 用 ruleBookInfo.tocUrl 取（dd:last-child a@href）｜ 正文用 @html 剥标签（不用 @textNodes：正文全在 <p> 里，部分 App 的 @textNodes 只取直接子文本会得空 → 获取正文失败）｜ 首段 .la 垃圾前缀同一条正则剥掉 ｜ 2026-12-02",
-  "enabled": true,
-  "searchUrl": "/search/{{key}}.html",
-  "ruleSearch": {
-   "bookList": ".bookbox",
-   "name": ".bookname a@text",
-   "author": ".author.0@text##作者：",
-   "bookUrl": ".bookname a@href",
-   "intro": ".update@text##简介：",
-   "lastChapter": ".cat a@text",
-   "kind": ""
-  },
-  "ruleBookInfo": {
-   "name": "h1.booktitle@text",
-   "author": ".booktag a.0@text",
-   "kind": ".booktag a.1@text",
-   "wordCount": ".booktag span.0@text",
-   "intro": ".bookintro@text",
-   "tocUrl": "dd:last-child a@href"
-  },
-  "ruleToc": {
-   "chapterList": "#allchapter dl dd",
-   "chapterName": "a@text",
-   "chapterUrl": "a@href"
-  },
-  "ruleContent": {
-   "content": "#content@html##<[^>]*>|\\.la##\\n"
-  }
- },
- {
   "bookSourceName": "📂连尚读书",
   "bookSourceUrl": "http://www.lsds.cn#♤yc",
   "bookSourceGroup": "小说·精选 ⭐",
@@ -9544,5 +9510,39 @@
   },
   "enabled": true,
   "bookSourceType": 0
+ },
+ {
+  "bookSourceName": "UU看书",
+  "bookSourceGroup": "手动",
+  "bookSourceType": 0,
+  "bookSourceUrl": "https://www.uukan.org",
+  "bookSourceComment": "⚠️ 注意：这个站有 Cloudflare 人机验证，**请求频繁会返回 403**（页面标题是「Just a moment...」）。表现为「搜索无结果」或「获取正文失败」——不是规则坏了，是被拦了。遇到时等几分钟再试，**别反复重试**（越试封得越久）。因为不稳定，这个源已放到列表**最后**，不抢在前面拖慢正常搜索；如果报错太频繁，可以直接在书源管理里禁用它。 ｜ UU看书 https://www.uukan.org ｜ 搜索接口是 /search/{关键词}.html（不是 /search?searchkey=，那种返回 401）｜ 目录与详情页分离：详情页只有最新 3 章，「查看全部章节」指向 /chapter/{bookId}.html —— 用 ruleBookInfo.tocUrl 取（dd:last-child a@href）｜ 正文用 @html 剥标签（不用 @textNodes：正文全在 <p> 里，部分 App 的 @textNodes 只取直接子文本会得空 → 获取正文失败）｜ 首段 .la 垃圾前缀同一条正则剥掉 ｜ 2026-12-02",
+  "enabled": true,
+  "searchUrl": "/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": ".bookbox",
+   "name": ".bookname a@text",
+   "author": ".author.0@text##作者：",
+   "bookUrl": ".bookname a@href",
+   "intro": ".update@text##简介：",
+   "lastChapter": ".cat a@text",
+   "kind": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1.booktitle@text",
+   "author": ".booktag a.0@text",
+   "kind": ".booktag a.1@text",
+   "wordCount": ".booktag span.0@text",
+   "intro": ".bookintro@text",
+   "tocUrl": "dd:last-child a@href"
+  },
+  "ruleToc": {
+   "chapterList": "#allchapter dl dd",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html##<[^>]*>|\\.la##\\n"
+  }
  }
 ]
