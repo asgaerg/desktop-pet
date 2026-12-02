@@ -660,7 +660,21 @@ class LegadoSource:
         ctx = RuleContext(base_url=book_url)
 
         # 有些源要先从详情页取到"目录页"地址（tocUrl）
-        toc_url = str(self.rule_toc.get("tocUrl") or "")
+        #
+        # 🔴 2026-12-02 修：**标准位置是 `ruleBookInfo.tocUrl`**，
+        #    不是 `ruleToc.tocUrl`。
+        #
+        # 我第一版写在了 ruleToc 里 —— 本项目自己的解释器能跑（它读 ruleToc），
+        # 但**手机上的阅读 App 读的是 ruleBookInfo.tocUrl**，
+        # 于是导入后只看到详情页那 3 章，目录页根本没被访问。
+        # 典型症状：电脑上能用、手机上只有「查看全部章节」。
+        #
+        # 现在两边都读：先标准位置，再兼容我自己写错的位置。
+        toc_url = str(
+            (self.rule_book.get("tocUrl") if isinstance(self.rule_book, dict) else "")
+            or self.rule_toc.get("tocUrl")
+            or ""
+        )
         if toc_url:
             got = evaluate(toc_url, doc, ctx)
             if got:
