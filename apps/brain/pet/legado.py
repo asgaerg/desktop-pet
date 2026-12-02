@@ -682,12 +682,95 @@ class LegadoSource:
         # ② 常规：选一堆节点，各自取名字和链接
         out: list[tuple[str, str]] = []
         for node in self._select_list(doc, sel):
-            name = self._group_from(node, name_rule) or node_text(node)
-            link = self._group_from(node, url_rule) or node_attr(node, "href")
+            # `_sub_select` 同时支持 `$1/$2`（正则捕获组）和 `a@text`
+            # 这种"条目内部再选"的写法（2026-12-02 加，见它的说明）
+            name = self._sub_select(node, name_rule) or node_text(node)
+            link = self._sub_select(node, url_rule) or node_attr(node, "href")
             if not link:
                 continue
             out.append((str(name).strip()[:80], self._abs(link)))
         return [(n, u) for n, u in out if n and u]
+
+    def _sub_select(self, node: Any, rule: str) -> str:
+        """在一个节点**内部**按 Legado 规则再取值。
+
+        ## 为什么需要（2026-12-02 接 UU看书时发现）
+
+        Legado 的列表项规则经常写成"在条目内部再选一下"：
+
+            chapterList: "#allchapter dl dd"
+            chapterName: "a@text"
+            chapterUrl:  "a@href"
+
+        而原来的实现只支持 `$1` / `$2` 那种**正则捕获组**写法，
+        其它规则一律回落到"取节点自身的文本 / href" —— 可是 `<dd>` 自己
+        没有 href，`node_attr(dd, "href")` 是空串，于是整章被丢弃，
+        表现为「目录 0 章」。
+
+        实测（UU看书）：选择器命中 500 个 `<dd>`，但 chapter_urls 返回 0。
+
+        ## 支持的形式
+
+            a@text          条目内第一个 <a> 的文本
+            a@href          条目内第一个 <a> 的 href
+            .name@text      按 class 选
+            a.1@text        第 2 个 <a>（Legado 的 `.N` 是下标）
+            纯文本 fallback  没有 @ 时取节点自身文本
+        """
+        r = str(rule or "").strip()
+        if not r:
+            return ""
+        # `$1` / `$2` 走原来的正则捕获组逻辑
+        if r.startswith("$"):
+            return self._group_from(node, r)
+        if node is None or isinstance(node, str):
+            return ""
+
+        parts = r.split("@")
+        selector = parts[0].strip()
+        ops = [x.strip() for x in parts[1:] if x.strip()]
+        op = ops[0] if ops else ""
+
+        # 没写选择器（`@href`）：直接在节点自身取
+        if not selector:
+            if op in _ATTR_OPS:
+                kind = _ATTR_OPS[op]
+                if kind == "__html__":
+                    return node_html(node)
+                if kind == "__textnodes__":
+                    return node_text(node)
+                return node_text(node)
+            return node_attr(node, op) if op else node_text(node)
+
+        # 有选择器：在条目内部选
+        try:
+            from cssselect import SelectorError  # noqa: F401
+        except Exception:  # noqa: BLE001
+            SelectorError = Exception  # type: ignore[assignment]
+        try:
+            inner = node.cssselect(selector)
+        except Exception:  # noqa: BLE001 —— 选择器写法怪就当没匹配
+            return ""
+        # `a.1` 这种下标写法
+        m = re.match(r"^([a-zA-Z][\w-]*)\.(\d+)$", selector)
+        if m:
+            all_nodes = node.cssselect(m.group(1))
+            idx = int(m.group(2))
+            inner = [all_nodes[idx]] if idx < len(all_nodes) else []
+        if not inner:
+            return ""
+        target = inner[0]
+
+        if op in _ATTR_OPS:
+            kind = _ATTR_OPS[op]
+            if kind == "__html__":
+                return node_html(target)
+            if kind == "__textnodes__":
+                return node_text(target)
+            return node_text(target)
+        if op:
+            return node_attr(target, op)
+        return node_text(target)
 
     def _group_from(self, node: Any, rule: str) -> str:
         """规则形如 `$2##修正` 时，从节点的 href/文本里取捕获组。

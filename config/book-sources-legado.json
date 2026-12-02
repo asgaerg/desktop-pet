@@ -1,5 +1,39 @@
 [
  {
+  "bookSourceName": "UU看书",
+  "bookSourceUrl": "https://www.uukan.org",
+  "bookSourceGroup": "手动",
+  "searchUrl": "/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": ".bookbox",
+   "name": ".bookname a@text",
+   "author": ".author.0@text##作者：",
+   "bookUrl": ".bookname a@href",
+   "intro": ".update@text##简介：",
+   "lastChapter": ".cat a@text",
+   "kind": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1.booktitle@text",
+   "author": ".booktag a.0@text",
+   "kind": ".booktag a.1@text",
+   "wordCount": ".booktag span.0@text",
+   "intro": ".bookintro@text",
+   "lastChapter": ""
+  },
+  "ruleToc": {
+   "tocUrl": "dd:not([data-num]) a@href",
+   "chapterList": "#allchapter dl dd",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@textNodes##^\\s*\\.la"
+  },
+  "enabled": true,
+  "bookSourceType": 0
+ },
+ {
   "bookSourceName": "📂连尚读书",
   "bookSourceUrl": "http://www.lsds.cn#♤yc",
   "bookSourceGroup": "小说·精选 ⭐",
