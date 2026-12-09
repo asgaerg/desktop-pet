@@ -273,6 +273,13 @@
               </span>
             </div>
 
+            <div class="setting-control">
+              <!-- 数字输入框（原来滑杆）。`min` 是负的 —— 负数表示往回收，是合法值。 -->
+              <input id="peek-offset" class="narrow-num" type="number" min="-60" max="160" step="1" />
+              <span class="suffix">px</span>
+            </div>
+
+          </div>
           <!--
             按宠物大小分别调整探头平移（2026-11-05 加，2026-11-22 恢复）
 
@@ -324,13 +331,6 @@
               上面那个输入框改的是<strong>当前宠物大小</strong>这一档；
               这里可以给每一档单独设值。没设过的档位沿用上面那个值。
             </p>
-          </details>
-            <div class="setting-control">
-              <!-- 数字输入框（原来滑杆）。`min` 是负的 —— 负数表示往回收，是合法值。 -->
-              <input id="peek-offset" class="narrow-num" type="number" min="-60" max="160" step="1" />
-              <span class="suffix">px</span>
-            </div>
-          </div>
           </details>
         </section>
 
@@ -1572,6 +1572,7 @@
               <button id="open-dir-sandbox" class="btn">打开</button>
             </div>
 
+          </div>
         </section>
       </main>
 
