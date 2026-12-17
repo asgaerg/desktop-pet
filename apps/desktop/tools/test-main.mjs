@@ -6543,8 +6543,8 @@ console.log('\n12.9 statusWindow：状态文字全称 + 胶囊高度随字数伸
   // 🔴 2026-10-17：「语音准备中」整档删除（和思考中重复）—— 不许有任何残留
   check("不再推「语音准备中」状态", !mainSrc.includes("setStatus('voice'") && !mainSrc.includes("'voice', '语音准备中'"));
   check("voicePrep 变量已删干净", !mainSrc.includes('voicePrep'));
-  check("pet.say.end 后 TTS 合成期保持思考中（turnThinking 不清零）",
-    /message\.type === 'pet\.say\.end'[\s\S]{0,600}turnThinking =\s*reason === 'done'/.test(mainSrc));
+  check("pet.say.end 后 TTS 合成期保持思考中（判据与 holdSayEndForTts 同一份）",
+    /message\.type === 'pet\.say\.end'[\s\S]{0,600}turnThinking = willSpeakThisTurn\(reason\)/.test(mainSrc));
   check("thinking 分支推「思考」", mainSrc.includes("setStatus('thinking', '思考')"));
 
   // 语音播放信号链：二进制帧转发（真转发点）-> 说话中；渲染层 onended -> 空闲
@@ -7132,8 +7132,10 @@ console.log('\n文字等语音同步（SpeakSyncGate）');
     'utf-8',
   );
 
+  // ⚠️ 2026-12-17：判据抽进了 `willSpeakThisTurn`（holdSayEndForTts 调它）。
+  //    切片起点跟着往前挪 —— 否则条件在切片外，断言全落空。
   const fn = mainSrc.slice(
-    mainSrc.indexOf('function holdSayEndForTts'),
+    mainSrc.indexOf('function willSpeakThisTurn'),
     mainSrc.indexOf('const audioPairer'),
   );
 
@@ -7212,9 +7214,9 @@ console.log('\n文字等语音同步（SpeakSyncGate）');
   );
 
   check(
-    '等待条件叫 willSpeak（语义清晰，四个条件 AND）',
-    /const willSpeak\s*=/.test(fn),
-    '用一个语义化的变量名，别写成四个裸条件',
+    '等待条件收成 willSpeakThisTurn（语义清晰，多项 AND）',
+    /function willSpeakThisTurn/.test(fn),
+    '用一个语义化的函数，别写成裸条件 —— 两处判据必须同一份',
   );
 }
 

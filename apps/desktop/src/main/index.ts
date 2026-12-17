@@ -2256,6 +2256,43 @@ function connectSocket(port: number, brain: string): void {
    *
    * @returns true = 已扣住（调用方**不要**再转发）
    */
+  /**
+   * 这一轮**真的会出声**吗？
+   *
+   * ## 为什么抽出来（2026-12-17 修「状态条卡在思考中」）
+   *
+   * 原来是两份判据：
+   *
+   *   ① `holdSayEndForTts()` 判了五项（免打扰 / 语音播报开关 / provider /
+   *      全屏 / 安静档）—— 决定"文字要不要等语音"
+   *   ② `pet.say.end` 那个分支只判了 `provider !== 'none' && ttsSpeechEnabled`
+   *      —— 决定"状态条要不要保持思考中"
+   *
+   * ② 比 ① 少了三项。于是**全屏（专注保护）时**：
+   *
+   *   · 文字不等语音 -> 立刻显示（对的）
+   *   · 状态条却仍 `turnThinking = true`，等一个永远不会来的 `voice.audio`
+   *   · 只有 90 秒看门狗兜底才回空闲
+   *   · 期间用户再发一句话，`lastActivityAt` 被刷新 -> 看门狗又从头计时
+   *
+   * 用户看到的就是「状态条卡在思考中」。
+   *
+   * 所以两份判据必须**是同一份** —— 要么都"等语音"，要么都不等。
+   * 这里收成一个函数，两处都调它。
+   */
+  function willSpeakThisTurn(reason: string): boolean {
+    return (
+      reason === 'done' &&
+      !paused &&
+      ttsSpeechEnabled &&
+      readTtsConfig().provider !== 'none' &&
+      // 全屏时不显示气泡也不出声（专注保护），此时等语音就是白等
+      fullscreenWatcher?.isFullscreen !== true &&
+      // 安静档连回复也不出声（sidecar 的 quiet_tier，见 autonomy._suppression）
+      activity >= 0.5
+    );
+  }
+
   function holdSayEndForTts(message: { type?: string }): boolean {
     if (message.type !== 'pet.say.end') return false;
     /*
@@ -2304,16 +2341,7 @@ function connectSocket(port: number, brain: string): void {
      *    `nearest()` 按中点划分，所以 < 0.5 就是安静档。
      */
     const reason = String((message as { reason?: unknown }).reason ?? 'done');
-    const willSpeak =
-      reason === 'done' &&
-      !paused &&
-      ttsSpeechEnabled &&
-      readTtsConfig().provider !== 'none' &&
-      // 全屏时不显示气泡也不出声（专注保护），此时等语音就是白等
-      fullscreenWatcher?.isFullscreen !== true &&
-      // 安静档连回复也不出声（sidecar 的 quiet_tier，见 autonomy._suppression）
-      activity >= 0.5;
-    return speakSync.hold(message, willSpeak);
+    return speakSync.hold(message, willSpeakThisTurn(reason));
   }
 
   const audioPairer = new AudioPairer();
@@ -2780,6 +2808,21 @@ function connectSocket(port: number, brain: string): void {
       const reason = String((message as { reason?: string }).reason ?? '');
       log(`[语音同步] 收到 tts_skipped 信号：${reason || '(无原因)'}`);
       speakSync.notifySkipped(`这句不合成语音（${reason || '原因未知'}）`);
+      /*
+       * 🔴 2026-12-17：TTS 跳过 -> 这句**不会有声音**，状态条不该再挂着"思考中"。
+       *
+       * 主进程自己判不全：`quiet_hours`（静音时段）只有 sidecar 知道，
+       * 它走的就是这个跳过信号。以前这里只放行文字、不动状态条 ——
+       * 于是"思考中"要等 90 秒看门狗才回空闲，期间用户每说一句还会
+       * 刷新 lastActivityAt，看门狗永远等不到。
+       *
+       * ⚠️ 只清 turnThinking，不动 searchDepth/readingDepth：
+       *    可能还在搜（工具调用中），那该显示"联网搜索中"。
+       */
+      if (turnThinking) {
+        turnThinking = false;
+        refreshActivityStatus();
+      }
     }
     /*
      * 说话状态 -> 状态条（2026-10-16 用户要求）。
@@ -2889,8 +2932,10 @@ function connectSocket(port: number, brain: string): void {
        * （合成本来就是"还在干活"）；音频真正开播才转「说话中」；
        * 纯文字模式（TTS 关 / 引擎是 none / 被打断）直接回空闲。
        */
-      turnThinking =
-        reason === 'done' && readTtsConfig().provider !== 'none' && ttsSpeechEnabled;
+      // 🔴 2026-12-17：判据和 `holdSayEndForTts` **统一**（见 willSpeakThisTurn）。
+      //    原来这里只判 provider + ttsSpeechEnabled，全屏/免打扰时 TTS 其实不会出声，
+      //    但状态条仍保持"思考中"，等一个永远不来的 voice.audio -> 卡住。
+      turnThinking = willSpeakThisTurn(reason);
       refreshActivityStatus();
     }
     /*
